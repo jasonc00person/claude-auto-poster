@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash .claude/skills/auto-poster/scripts/setup.sh:*)",
+      "Bash(bash .claude/skills/auto-poster/scripts/autopost:*)",
+      "Bash(bash .claude/skills/auto-poster/scripts/transcribe_for_caption.sh:*)"
+    ],
+    "deny": [
+      "Read(.claude/skills/auto-poster/.env)"
+    ]
+  }
+}

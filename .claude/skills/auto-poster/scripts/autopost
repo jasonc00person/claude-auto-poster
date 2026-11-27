@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# autopost: the one command that posts. Runs post_to_zernio.py with the private toolbox
+# setup.sh built, so it works the same on every machine. Every flag is post_to_zernio.py's:
+#   bash .claude/skills/auto-poster/scripts/autopost /path/to/video.mp4 --caption-file cap.txt
+#   bash .claude/skills/auto-poster/scripts/autopost --list-accounts
+#   bash .claude/skills/auto-poster/scripts/autopost --status
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HERE/env.sh"
+exec python "$HERE/post_to_zernio.py" "$@"

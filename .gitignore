@@ -1,0 +1,5 @@
+# Your private Zernio key and account ids
+.env
+.claude/settings.local.json
+__pycache__/
+.DS_Store
