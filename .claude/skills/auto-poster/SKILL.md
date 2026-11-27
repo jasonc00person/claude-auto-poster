@@ -1,6 +1,6 @@
 ---
 name: auto-poster
-description: "Post or schedule a video to Instagram, TikTok, YouTube Shorts, LinkedIn, Facebook and Threads through Zernio. Input is a local video file or a public video URL. If no caption is given, it transcribes the video on this computer (faster-whisper) and writes the caption from what was said. Also posts one image or short video to the Instagram Story. Triggers: post this video, post my latest video, post /path/to/video.mp4, schedule this video, queue this video, publish reel, post to instagram, post to tiktok, post everywhere, post to my story, instagram story, did my post go out, refresh my accounts."
+description: "Post or schedule a video to Instagram, TikTok, YouTube Shorts, LinkedIn, Facebook and Threads through Zernio. Input is a local video file or a public video URL. If no caption is given, it transcribes the video on this computer (faster-whisper) and writes the caption from what was said. Also posts Instagram Stories: one image or short video, or several as a set that goes up in order. Triggers: post this video, post my latest video, post /path/to/video.mp4, schedule this video, queue this video, publish reel, post to instagram, post to tiktok, post everywhere, post to my story, instagram story, did my post go out, refresh my accounts."
 ---
 
 # Auto Poster
@@ -87,10 +87,14 @@ It prints the path of the transcript file it wrote. Read that file, write the ca
 bash .claude/skills/auto-poster/scripts/autopost "/absolute/path/to/story.png" --ig-story
 ```
 
-- One file per call: a 9:16 (1080x1920) JPEG or PNG, or an MP4/MOV of 3 to 60 seconds and up to 100 MB. More slides = more calls; cut a long video into clips of 60 s or less first.
+- The media: a 9:16 (1080x1920) JPEG or PNG, or an MP4/MOV of 3 to 60 seconds and up to 100 MB. Cut a long video into clips of 60 s or less first.
+- Several Stories that go in an order are ONE call, a set: list the files in order (`autopost first.mp4 second.mp4 third.mp4 --ig-story`). Never one call per Story with times a minute apart: Zernio publishes each Story on its own and Instagram takes anywhere from under a minute to 7+ to process a video, so three Stories scheduled 9:00, 9:01 and 9:02 once went live in reverse. A set posts each Story only after the one before it is live. If one fails, is still processing, or the run is stopped midway, it prints what posted and what did not: post only the rest, never the whole set again.
+- A set at a time: add `--mode customScheduled --due-at <time>`. The script uploads everything now and holds the set itself until that time (Zernio can't keep a scheduled set in order), so the computer must be on and the process alive: run it detached with a log (`nohup bash .claude/skills/auto-poster/scripts/autopost ... > /absolute/path/story-set.log 2>&1 &`) and check `--status` after the time.
+- Run every Story call in the background: each one waits until the Story is live (up to 15 minutes), longer than a foreground command may run.
+- The 30-minute guard: a Story, or a set over its whole run, is refused while another Story is scheduled or still processing within 30 minutes of it, or while a set is held on this computer within 30 minutes. The error names the post to delete or the process to stop.
 - Instagram only, whatever else is connected. Stories show no caption, so none is written (skip the transcriber).
 - Instagram's API has no link, poll, question, music or mention stickers: a Story that needs one goes up from the phone. Text has to be in the image or video itself.
-- Modes work as usual (now, scheduled, draft, dry run). A Story disappears 24 hours after it goes up.
+- A single Story takes the usual modes (now, scheduled, draft, dry run); a set takes now or scheduled. A Story disappears 24 hours after it goes up.
 - The duplicate guard keys on the caption and a Story has none, so after an interrupted Story run, check `--status` before running it again.
 
 ## Exit codes
@@ -145,5 +149,5 @@ Don't write transcripts or captions to fixed shared paths like `/tmp/caption.txt
 - API base `https://zernio.com/api/v1`, bearer auth with `ZERNIO_API_KEY` from `.env` (values there win over anything exported in the shell).
 - A local file is uploaded with `POST /media/presign`, then a `PUT` to the returned URL; the post uses the returned public URL.
 - The post is `POST /posts` with `content` (caption), `mediaItems: [{type: "video", url}]`, `platforms: [{platform, accountId}]`, plus `publishNow` / `scheduledFor` + `timezone` / `queuedFromProfile` / `isDraft` by mode.
-- Other flags: `--wait-seconds N` (post now only: wait for every platform to finish, for an exact final report), `--skip-verify`, `--max-retries N`, `--ig-collaborators a,b` (invite up to 3 Instagram usernames as collaborators on the Reel).
+- Other flags: `--wait-seconds N` (post now only: wait for every platform to finish, for an exact final report; a Story always waits, up to at least 900 s), `--skip-verify`, `--max-retries N`, `--ig-collaborators a,b` (invite up to 3 Instagram usernames as collaborators on the Reel).
 - Regression tests (mock Zernio, no real account touched, about 10 s): `bash .claude/skills/auto-poster/tests/run.sh`. Run them after any change to `post_to_zernio.py`.
